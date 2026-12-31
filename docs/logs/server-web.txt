@@ -1,0 +1,66 @@
+# 실행 시각: 2027-01-01 01:20:38 KST / 서버: ip-10-0-1-129
+
+$ grep PRETTY_NAME /etc/os-release
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+
+## 1. 밖으로 나가는 통신 확인 (라우팅이 맞아야 성공)
+
+$ curl -sS -o /dev/null -m 15 -w HTTP %{http_code}\n https://example.com
+HTTP 200
+
+## 2. 웹 서버(Nginx) 설치
+
+$ sudo apt-get update && sudo apt-get install -y nginx   (마지막 2줄만 표시)
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+## 3. 내 웹사이트와 /health 넣기
+
+$ sudo cp site/index.html /var/www/html/index.html
+
+$ sudo cp nginx/host.conf /etc/nginx/sites-available/default
+
+$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ sudo systemctl enable --now nginx
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install enable nginx
+
+$ sudo systemctl reload nginx
+
+$ systemctl is-active nginx
+active
+
+## 4. 서버 안에서 확인
+
+$ curl -sS -I http://localhost
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Thu, 31 Dec 2026 16:21:01 GMT
+Content-Type: text/html
+Content-Length: 2771
+Last-Modified: Thu, 31 Dec 2026 16:21:00 GMT
+Connection: keep-alive
+ETag: "6b3680ec-ad3"
+Accept-Ranges: bytes
+
+
+$ curl -sS -i http://localhost/health
+HTTP/1.1 404 Not Found
+Server: nginx/1.24.0 (Ubuntu)
+Date: Thu, 31 Dec 2026 16:21:01 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+
+<html>
+<head><title>404 Not Found</title></head>
+<body>
+<center><h1>404 Not Found</h1></center>
+<hr><center>nginx/1.24.0 (Ubuntu)</center>
+</body>
+</html>
+
+[완료]

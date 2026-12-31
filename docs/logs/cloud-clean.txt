@@ -1,0 +1,51 @@
+# 실행 시각: 2027-01-01 01:42:56 KST / 리전: ap-northeast-2
+삭제할 자원: EC2 [i-0470254cf403f3f99] 디스크 [vol-0844194edcc6f25e4] 키페어 [site-key] 보안 그룹 [sg-07b598e55a270ea1a] 라우팅 [rtb-08de0495d394ebcbc] 대문 [igw-0452c3b91d25564f7] 서브넷 [subnet-0f733af1e3c04d487] VPC [vpc-0e1684d9b261e7096]
+>>> 되돌릴 수 없습니다. 삭제하려면 yes 를 입력하고 Enter를 누르세요.
+
+## 1. 서버부터 끈다 (서버가 살아 있으면 네트워크를 지울 수 없다)
+
+$ aws ec2 terminate-instances --instance-ids i-0470254cf403f3f99 --query TerminatingInstances[].CurrentState.Name --output text
+shutting-down
+
+$ aws ec2 wait instance-terminated --instance-ids i-0470254cf403f3f99
+
+$ aws ec2 wait volume-deleted --volume-ids vol-0844194edcc6f25e4
+
+## 2. 키페어와 보안 그룹
+
+$ aws ec2 delete-key-pair --key-name site-key --query Return --output text
+True
+
+$ aws ec2 delete-security-group --group-id sg-07b598e55a270ea1a --output text
+sg-07b598e55a270ea1a	True
+
+## 3. 네트워크: 대문을 떼고 지운 다음 서브넷, 라우팅, VPC
+
+$ aws ec2 detach-internet-gateway --internet-gateway-id igw-0452c3b91d25564f7 --vpc-id vpc-0e1684d9b261e7096
+
+$ aws ec2 delete-internet-gateway --internet-gateway-id igw-0452c3b91d25564f7
+
+$ aws ec2 disassociate-route-table --association-id rtbassoc-0f6f7f23bb821309a
+
+$ aws ec2 delete-subnet --subnet-id subnet-0f733af1e3c04d487
+
+$ aws ec2 delete-route-table --route-table-id rtb-08de0495d394ebcbc
+
+$ aws ec2 delete-vpc --vpc-id vpc-0e1684d9b261e7096
+
+## 4. 다시 조회: 서울 리전 전체에 남은 것
+
+$ aws ec2 describe-instances --instance-ids i-0470254cf403f3f99 --query Reservations[].Instances[].State.Name --output text
+terminated
+EC2(종료된 것 제외)    0
+EBS 볼륨                   0
+Elastic IP                   0
+NAT Gateway                  0
+키페어                    0
+Internet Gateway(실습용)  0
+보안 그룹(실습용)     0
+라우팅 테이블(실습용) 0
+Subnet(실습용)            0
+VPC(실습용)               0
+기본 VPC는 AWS가 처음부터 만들어 둔 것이고 요금이 없어 남겨 둔다.
+[완료] 모두 0입니다.

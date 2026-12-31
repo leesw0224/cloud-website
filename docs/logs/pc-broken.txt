@@ -1,0 +1,5 @@
+# 실행 시각: 2027-01-01 01:23:51
+
+> curl.exe -sS -i --max-time 10 http://43.203.250.76/health
+curl: (28) Connection timed out after 10013 milliseconds
+(종료 코드 28)

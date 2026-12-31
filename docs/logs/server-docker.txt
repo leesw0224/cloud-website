@@ -1,0 +1,81 @@
+# 실행 시각: 2027-01-01 01:21:05 KST / 서버: ip-10-0-1-129
+
+## 1. Docker 설치
+
+$ sudo apt-get update && sudo apt-get install -y docker.io   (마지막 2줄만 표시)
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+$ sudo docker --version
+Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+
+## 2. 이미지 만들기
+
+$ sudo docker build -q -t my-website:1.0 .
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+sha256:d1353c166e5e4d1ec2251508a7ac7a3861e62d6e1ecff4efcac074be4c08c484
+
+$ sudo docker images my-website:1.0
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+IMAGE            ID             DISK USAGE   CONTENT SIZE   EXTRA
+my-website:1.0   d1353c166e5e        101MB         28.5MB        
+
+## 3. 그냥 실행해 보기 (80번을 이미 Nginx가 쓰고 있어 실패하는 것이 정상)
+
+$ sudo docker run -d --name my-website --restart unless-stopped --log-opt max-size=5m -p 80:80 my-website:1.0
+52f344b8674dae36520a899ecf2d703e0b323ec83e62f4cca9bd7d7d6bd9e2ef
+docker: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint my-website (ee45f85da3f8cac8d3bd87157ae8d3c35f051a07f670b74a46f4bd39581d2914): failed to bind host port 0.0.0.0:80/tcp: address already in use
+
+Run 'docker run --help' for more information
+(종료 코드 125)
+
+## 4. 원인 확인: 80번을 누가 쓰고 있나
+
+$ sudo ss -ltnp sport = :80
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=2034,fd=5),("nginx",pid=2032,fd=5),("nginx",pid=1816,fd=5))
+
+## 5. 조치: 서버에 직접 깐 Nginx를 끄고, 다시 켜지지 않게 한다
+
+$ sudo systemctl disable --now nginx
+Synchronizing state of nginx.service with SysV service script with /usr/lib/systemd/systemd-sysv-install.
+Executing: /usr/lib/systemd/systemd-sysv-install disable nginx
+Removed "/etc/systemd/system/multi-user.target.wants/nginx.service".
+
+## 6. 컨테이너 실행
+
+$ sudo docker run -d --name my-website --restart unless-stopped --log-opt max-size=5m -p 80:80 my-website:1.0
+8ed6b2554908fcfcea0dfc819cc38d05f9c8fa2e912251129e33aef9d8db2c57
+
+## 확인: 컨테이너가 Up이고 서버 안에서 200이 나온다
+
+$ sudo docker ps
+CONTAINER ID   IMAGE            COMMAND                  CREATED                  STATUS                  PORTS                                          NAMES
+8ed6b2554908   my-website:1.0   "/docker-entrypoint.…"   Less than a second ago   Up Less than a second   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 443/tcp   my-website
+
+$ curl -sS -I http://localhost
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:21:27 GMT
+Content-Type: text/html
+Content-Length: 2771
+Last-Modified: Thu, 31 Dec 2026 16:21:05 GMT
+Connection: keep-alive
+ETag: "6b3680f1-ad3"
+Accept-Ranges: bytes
+
+
+$ curl -sS -i http://localhost/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:21:27 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+OK
+
+[완료]

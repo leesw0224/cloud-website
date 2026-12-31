@@ -1,0 +1,36 @@
+# 실행 시각: 2027-01-01 01:24:04 KST / 서버: ip-10-0-1-129
+
+## 확인: 컨테이너가 Up이고 서버 안에서 200이 나온다
+
+$ sudo docker ps
+CONTAINER ID   IMAGE            COMMAND                  CREATED         STATUS         PORTS                                          NAMES
+8ed6b2554908   my-website:1.0   "/docker-entrypoint.…"   2 minutes ago   Up 2 minutes   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 443/tcp   my-website
+
+$ curl -sS -I http://localhost
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:24:04 GMT
+Content-Type: text/html
+Content-Length: 2771
+Last-Modified: Thu, 31 Dec 2026 16:21:05 GMT
+Connection: keep-alive
+ETag: "6b3680f1-ad3"
+Accept-Ranges: bytes
+
+
+$ curl -sS -i http://localhost/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:24:04 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+OK
+
+$ sudo ss -ltnp sport = :80
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess                                
+LISTEN 0      4096         0.0.0.0:80        0.0.0.0:*    users:(("docker-proxy",pid=3594,fd=7))
+LISTEN 0      4096            [::]:80           [::]:*    users:(("docker-proxy",pid=3600,fd=7))
+
+[완료]

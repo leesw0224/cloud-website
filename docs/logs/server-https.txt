@@ -1,0 +1,132 @@
+# 실행 시각: 2027-01-01 01:32:00 KST / 서버: ip-10-0-1-129
+
+## 1. 도메인이 이 서버를 가리키나
+서버의 공인 IP: 43.203.250.76
+suwon-site.duckdns.org -> 43.203.250.76
+
+## 2. Let's Encrypt 인증서 받기 (80번으로 이 도메인의 주인인지 확인받는다)
+
+$ sudo apt-get update && sudo apt-get install -y certbot   (마지막 2줄만 표시)
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+
+$ sudo docker run -d --name my-website --restart unless-stopped --log-opt max-size=5m -p 80:80 -v /srv/acme:/srv/acme:ro my-website:1.0
+f67143fa80486281b7ccd8afeb487c1ef52aeae48f2bf7b510d7378e012253a6
+
+$ sudo certbot certonly --webroot -w /srv/acme -d suwon-site.duckdns.org --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook docker exec my-website nginx -s reload || true
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+Account registered.
+Requesting a certificate for suwon-site.duckdns.org
+Hook 'deploy-hook' ran with error output:
+ 2026/12/31 16:32:22 [notice] 32#32: signal process started
+
+Successfully received certificate.
+Certificate is saved at: /etc/letsencrypt/live/suwon-site.duckdns.org/fullchain.pem
+Key is saved at:         /etc/letsencrypt/live/suwon-site.duckdns.org/privkey.pem
+This certificate expires on 2027-03-31.
+These files will be updated when the certificate renews.
+Certbot has set up a scheduled task to automatically renew this certificate in the background.
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+If you like Certbot, please consider supporting our work by:
+ * Donating to ISRG / Let's Encrypt:   https://letsencrypt.org/donate
+ * Donating to EFF:                    https://eff.org/donate-le
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+## 3. 인증서를 넣고 443번까지 연결해 다시 실행
+
+$ sudo docker run -d --name my-website --restart unless-stopped --log-opt max-size=5m -p 80:80 -v /srv/acme:/srv/acme:ro -p 443:443 -v /etc/letsencrypt:/etc/letsencrypt:ro -v /home/ubuntu/kit/https-ready.conf:/etc/nginx/conf.d/https.conf:ro my-website:1.0
+d530de640d88714a93dbf87fd64675b9367ea00723bc9cfcb538c058ae0e178f
+
+## 4. 확인
+
+$ sudo docker exec my-website nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ curl -sS -I --resolve suwon-site.duckdns.org:443:127.0.0.1 https://suwon-site.duckdns.org/
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:32:24 GMT
+Content-Type: text/html
+Content-Length: 2771
+Last-Modified: Thu, 31 Dec 2026 16:21:05 GMT
+Connection: keep-alive
+ETag: "6b3680f1-ad3"
+Accept-Ranges: bytes
+
+
+$ curl -sS -i --resolve suwon-site.duckdns.org:443:127.0.0.1 https://suwon-site.duckdns.org/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:32:24 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+OK
+
+$ curl -sS -I --resolve suwon-site.duckdns.org:80:127.0.0.1 http://suwon-site.duckdns.org/
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Thu, 31 Dec 2026 16:32:24 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://suwon-site.duckdns.org/
+
+
+$ sudo openssl x509 -in /etc/letsencrypt/live/suwon-site.duckdns.org/fullchain.pem -noout -subject -issuer -dates
+subject=CN = suwon-site.duckdns.org
+issuer=C = US, O = Let's Encrypt, CN = YE1
+notBefore=Dec 31 15:33:51 2026 GMT
+notAfter=Mar 31 15:33:50 2027 GMT
+
+## 확인: 컨테이너가 Up이고 서버 안에서 200이 나온다
+
+$ sudo docker ps
+CONTAINER ID   IMAGE            COMMAND                  CREATED        STATUS        PORTS                                                                          NAMES
+d530de640d88   my-website:1.0   "/docker-entrypoint.…"   1 second ago   Up 1 second   0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp   my-website
+
+$ curl -sS -I http://localhost
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:32:24 GMT
+Content-Type: text/html
+Content-Length: 2771
+Last-Modified: Thu, 31 Dec 2026 16:21:05 GMT
+Connection: keep-alive
+ETag: "6b3680f1-ad3"
+Accept-Ranges: bytes
+
+
+$ curl -sS -i http://localhost/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Thu, 31 Dec 2026 16:32:24 GMT
+Content-Type: text/plain
+Content-Length: 3
+Connection: keep-alive
+
+OK
+
+## 5. 자동 갱신 연습
+
+$ systemctl is-enabled certbot.timer
+enabled
+
+$ sudo certbot renew --dry-run
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Processing /etc/letsencrypt/renewal/suwon-site.duckdns.org.conf
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Account registered.
+Simulating renewal of an existing certificate for suwon-site.duckdns.org
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Congratulations, all simulated renewals succeeded: 
+  /etc/letsencrypt/live/suwon-site.duckdns.org/fullchain.pem (success)
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+[완료] https://suwon-site.duckdns.org

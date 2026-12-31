@@ -1,0 +1,5 @@
+/logs/
+*.pem
+site-key*
+server-ip.txt
+next-command.txt

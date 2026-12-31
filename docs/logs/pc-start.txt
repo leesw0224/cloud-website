@@ -1,0 +1,4 @@
+# 실행 시각: 2026-12-31 12:12:22
+비밀 키는 이 PC에만 있고, 공개 키만 AWS에 올린다.
+> ssh-keygen -lf site-key.pub
+256 SHA256:+a1xlUzaWIla3IeZdf5l38re20v+juwXdHvJ0VhrzFA site-key (ED25519)

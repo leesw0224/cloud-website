@@ -1,0 +1,36 @@
+# 실행 시각: 2027-01-01 01:21:32 KST / 서버: ip-10-0-1-129
+
+$ sudo docker logs --tail 40 my-website
+/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+/docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf differs from the packaged version
+/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+/docker-entrypoint.sh: Configuration complete; ready for start up
+2026/12/31 16:21:27 [notice] 1#1: using the "epoll" event method
+2026/12/31 16:21:27 [notice] 1#1: nginx/1.30.9
+2026/12/31 16:21:27 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+2026/12/31 16:21:27 [notice] 1#1: OS: Linux 7.0.0-1021-aws
+2026/12/31 16:21:27 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1024:524288
+2026/12/31 16:21:27 [notice] 1#1: start worker processes
+2026/12/31 16:21:27 [notice] 1#1: start worker process 29
+2026/12/31 16:21:27 [notice] 1#1: start worker process 30
+172.17.0.1 - - [31/Dec/2026:16:21:27 +0000] "GET /health HTTP/1.1" 200 3 "-" "curl/8.5.0" "-"
+172.17.0.1 - - [31/Dec/2026:16:21:27 +0000] "HEAD / HTTP/1.1" 200 0 "-" "curl/8.5.0" "-"
+172.17.0.1 - - [31/Dec/2026:16:21:27 +0000] "GET /health HTTP/1.1" 200 3 "-" "curl/8.5.0" "-"
+<내 IP> - - [31/Dec/2026:16:21:29 +0000] "GET /health HTTP/1.1" 200 3 "-" "curl/8.23.0" "-"
+<내 IP> - - [31/Dec/2026:16:21:29 +0000] "HEAD / HTTP/1.1" 200 0 "-" "curl/8.23.0" "-"
+
+$ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       6.8G  2.7G  4.1G  40% /
+
+$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:             909         406          77           2         546         502
+Swap:              0           0           0
+
+[완료]
