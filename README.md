@@ -131,6 +131,7 @@ Location: https://suwon-site.duckdns.org/
 | 이미지 | `my-website:1.0`. 공개 이미지 `nginx:stable-alpine`에 내 페이지와 설정을 넣어 [Dockerfile](Dockerfile)로 직접 만듦 |
 | 실행 | `docker run -d --name my-website --restart unless-stopped --log-opt max-size=5m -p 80:80 my-website:1.0` |
 | 포트 매핑 | 서버 80 → 컨테이너 80. HTTPS를 적용한 뒤 443 → 443 추가 |
+| 없는 주소 | [404.html](site/404.html) 안내 페이지를 404 코드와 함께 보여 줌. AWS 자원을 삭제한 뒤 추가해 로컬 Docker에서만 확인 |
 
 `-d`는 뒤에서 계속 실행, `--restart unless-stopped`는 서버가 다시 켜져도 자동 실행이라는 뜻이다. 서버 안에서 `curl http://localhost`가 200을, 밖에서 `/health`가 200을 돌려줬다.
 
